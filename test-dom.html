@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>DOM facade test</title>
+<style>
+  body { background:#1b1f27; color:#ffffff }
+  .card { background:#2b3240; padding:8px; border-radius:8px }
+  .selected { background:#81B64C; color:#000000 }
+  .hidden { display:none }
+  .big { font-size:24px; font-weight:bold }
+  .on { background:#c0392b }
+  #board { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:320px }
+  .cell { height:56px; background:#3a4252; color:#ffffff; border-radius:6px }
+</style>
+</head>
+<body>
+<h1 id="main-title">DOM facade test</h1>
+<p id="msg" class="card">Hello</p>
+<button id="toggle">1. toggle .selected on the card</button>
+<button id="big">2. toggle .big</button>
+<button id="hide">3. toggle .hidden on the card</button>
+
+<h2>Items (class + data attribute)</h2>
+<div class="item card" data-n="1">One</div>
+<div class="item card" data-n="2">Two</div>
+<div class="item card" data-n="3">Three</div>
+<p id="out">(click an item)</p>
+
+<h2>Board of cells</h2>
+<div id="board">
+  <button class="cell" data-i="0">a</button><button class="cell" data-i="1">b</button>
+  <button class="cell" data-i="2">c</button><button class="cell" data-i="3">d</button>
+  <button class="cell" data-i="4">e</button><button class="cell" data-i="5">f</button>
+  <button class="cell" data-i="6">g</button><button class="cell" data-i="7">h</button>
+</div>
+<button id="mark">4. mark every other cell (.on)</button>
+
+<h2>Built by script</h2>
+<div id="list"></div>
+<button id="add">5. add a row (createElement + appendChild)</button>
+<button id="clear">6. clear the list (innerHTML = "")</button>
+<p id="info"></p>
+
+<script>
+class Counter {
+  constructor() { this.n = 0 }
+  next() { this.n++; return this.n }
+}
+const counter = new Counter();
+const seen = new Map();
+const kinds = new Set();
+
+document.addEventListener('DOMContentLoaded', () => {
+  const msg = document.getElementById('msg');
+  const title = document.getElementById('main-title');   // the id in the HTML is "main-title"
+  title.textContent = 'DOM facade test (running)';
+  title.style.color = '#81B64C';
+
+  document.getElementById('toggle').addEventListener('click', () => msg.classList.toggle('selected'));
+  document.getElementById('big').addEventListener('click', () => msg.classList.toggle('big'));
+  document.getElementById('hide').addEventListener('click', () => msg.classList.toggle('hidden'));
+
+  document.querySelectorAll('.item').forEach(el => {
+    el.addEventListener('click', () => {
+      const { n } = el.dataset;
+      seen.set(n, (seen.get(n) || 0) + 1);
+      kinds.add(el.tagName.toLowerCase());
+      document.getElementById('out').textContent = 'item ' + n + ' clicked ' + seen.get(n) + ' time(s); tags: ' + [...kinds].join(',');
+      document.querySelectorAll('.item').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+  });
+
+  const cells = document.querySelectorAll('#board .cell');
+  document.getElementById('mark').addEventListener('click', () => {
+    cells.forEach((c, i) => { if (i % 2 === 0) c.classList.toggle('on'); });
+  });
+  cells.forEach(c => c.addEventListener('click', () => {
+    const [a, b] = [c.dataset.i, c.textContent];
+    document.getElementById('info').textContent = 'cell ' + a + ' = ' + b + ' (click #' + counter.next() + ')';
+  }));
+
+  document.getElementById('add').addEventListener('click', () => {
+    const row = document.createElement('div');
+    row.className = 'card';
+    row.textContent = 'row ' + (document.querySelectorAll('#list .card').length + 1);
+    document.getElementById('list').appendChild(row);
+  });
+  document.getElementById('clear').addEventListener('click', () => { document.getElementById('list').innerHTML = ''; });
+});
+</script>
+</body>
+</html>
